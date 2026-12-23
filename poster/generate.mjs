@@ -169,18 +169,21 @@ function web(d) {
   for (let w = 0; w < WEEKS; w++) threads += `M${p(at(R0 - 14, angle(w)))}L${p(at(R1 + 8, angle(w)))}`;
   for (let i = 0; i < 7; i++) {
     threads += `M${p(at(ring(i), angle(0)))}`;
-    for (let w = 0; w < WEEKS; w++) threads += `Q${p(at(ring(i) - 8, angle(w + 0.5)))} ${p(at(ring(i), angle(w + 1)))}`;
+    for (let w = 0; w < WEEKS; w++) threads += `Q${p(at(ring(i) - 4, angle(w + 0.5)))} ${p(at(ring(i), angle(w + 1)))}`;
   }
   const max = Math.max(d.best.n, 1), spot = (i) => at(ring((i + shift) % 7), angle(week(i)));
+  // Empat ukuran tetap, cukup kecil supaya cincin paling dalam pun tidak berhimpitan.
+  const SIZES = [2.8, 4.1, 5.5, 7];
+  let idle = "";
   for (const day of d.days) {
-    if (!day.n) continue;
-    const [x, y] = spot(dayNo(day.date));
-    knots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2.6 + 7.4 * Math.sqrt(day.n / max)).toFixed(1)}"/>`;
+    const [x, y] = spot(dayNo(day.date)).map((v) => v.toFixed(1));
+    if (!day.n) idle += `<circle cx="${x}" cy="${y}" r="1.7"/>`;
+    else if (day.date !== d.best.date) knots += `<circle cx="${x}" cy="${y}" r="${SIZES[Math.ceil(4 * Math.sqrt(day.n / max)) - 1]}"/>`;
   }
-  let net = `<path d="${threads}" fill="none" stroke="${C.sky}" stroke-opacity=".34" stroke-width="1.2"/><g fill="${C.paper}">${knots}</g>`;
+  let net = `<path d="${threads}" fill="none" stroke="${C.sky}" stroke-opacity=".2" stroke-width="1"/><g fill="${C.sky}" fill-opacity=".55">${idle}</g><g fill="${C.paper}">${knots}</g>`;
   if (d.best.date) {
     const [x, y] = spot(dayNo(d.best.date));
-    net += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10.5" fill="${C.red}" stroke="${C.paper}" stroke-width="3.5"/>`;
+    net += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="${C.red}" stroke="${C.paper}" stroke-width="3"/>`;
   }
   s += `<g class="spin">${net}</g>`;
 

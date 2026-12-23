@@ -5,6 +5,8 @@
   <img src="poster/cards/web-wide.svg" width="100%" alt="Ferrel Rashad, creative technologist in Depok, Indonesia. My GitHub year drawn as one web: a thread per week, a knot per active day, with my longest streak, busiest month and languages marked on it." />
 </picture>
 
+<p align="center"><sub>Each white dot is a day I shipped something. Bigger dot, busier day.</sub></p>
+
 <p align="center">
   <a href="https://ferrel-rashad-portfolio.vercel.app/"><b>Portfolio</b></a> &nbsp;•&nbsp;
   <a href="https://www.linkedin.com/in/ferrel-rashad-8a165514b/"><b>LinkedIn</b></a> &nbsp;•&nbsp;

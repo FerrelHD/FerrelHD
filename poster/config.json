@@ -1,12 +1,16 @@
 {
   "login": "FerrelHD",
-  "name": ["Ferrel", "Rashad"],
-  "role": ["Creative technologist", "in Depok, Indonesia"],
-  "quote": ["With great compute", "comes great interactivity."],
-  "projects": [
-    { "file": "seismic", "title": "Global Seismic Tracker", "text": "Live earthquakes, wildfires and eruptions on one map of Indonesia", "stack": "React, TypeScript, Canvas, Supabase" },
-    { "file": "leclerc", "title": "Leclerc Redline", "text": "Scroll-driven showcase for Formula 1 driver Charles Leclerc", "stack": "React, GSAP, Framer Motion, Tailwind" },
-    { "file": "tactiq", "title": "TactIQ", "text": "Football scouting and match tracking. I built the front end", "stack": "Next.js, TypeScript, team project" },
-    { "file": "gunung-gede", "title": "Mount Gede via Putri", "text": "Roblox climbing simulation with over 4 million visits", "stack": "Roblox Studio, Luau, Six Monkeys Studio" }
+  "name": [
+    "Ferrel",
+    "Rashad"
+  ],
+  "role": [
+    "Creative technologist",
+    "in Depok, Indonesia"
+  ],
+  "quote": [
+    "With great compute",
+    "comes great",
+    "interactivity."
   ]
 }

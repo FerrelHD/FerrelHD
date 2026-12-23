@@ -1,4 +1,4 @@
-// Membuat kartu SVG untuk profile README.
+// Membuat poster SVG untuk profile README.
 //   GITHUB_TOKEN=... node generate.mjs   data asli dari GitHub
 //   node generate.mjs --demo             data contoh, untuk mengutak-atik desain
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -11,7 +11,7 @@ const DEMO = process.argv.includes("--demo");
 const C = { ink: "#0B0E14", panel: "#171C26", paper: "#F3EEE3", red: "#E23636", blue: "#0055B8", sky: "#7FB2EA", grey: "#7B8494" };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const W = 880;
+const W = 880, CX = 440, CY = 572;
 
 // ---------- teks ----------
 // Huruf diubah jadi path, jadi SVG tidak perlu memuat font sama sekali.
@@ -33,18 +33,36 @@ function text(x, y, s, { f = "body", size = 22, fill = C.paper, anchor = "start"
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const num = (n) => Number(n).toLocaleString("en-US");
 const plural = (n, w) => `${num(n)} ${w}${n === 1 ? "" : "s"}`;
-const tile = (x, y, w, h, fill, r = 36) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
+
+// Sudut jam 12 = 0, searah jarum jam, satu putaran = 53 minggu.
+const WEEKS = 53;
+const angle = (week) => (week / WEEKS) * 2 * Math.PI - Math.PI / 2;
+const at = (r, a) => [CX + r * Math.cos(a), CY + r * Math.sin(a)];
+const p = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+const arc = (r, a, b) => `M${p(at(r, a))}A${r} ${r} 0 ${b - a > Math.PI ? 1 : 0} 1 ${p(at(r, b))}`;
+
+// Teks melengkung. Di paruh bawah arahnya dibalik supaya tidak terbaca terbalik.
+function curved(s, r, mid, { f = "bold", size = 19, fill = C.paper } = {}) {
+  const flip = Math.sin(mid) > 0.05, dir = flip ? -1 : 1, base = r - dir * size * 0.35;
+  let a = mid - (dir * widthOf(s, f, size)) / base / 2, out = "";
+  for (const ch of String(s)) {
+    const w = widthOf(ch, f, size), here = a + (dir * w) / base / 2;
+    if (ch !== " ") out += `<path transform="translate(${p(at(base, here))}) rotate(${((here * 180) / Math.PI + (flip ? -90 : 90)).toFixed(2)})" d="${F[f].getPath(ch, -w / 2, 0, size).toPathData(1)}"/>`;
+    a += (dir * w) / base;
+  }
+  return `<g fill="${fill}">${out}</g>`;
+}
 
 function svg(h, title, body, demoY = null) {
-  const demo = DEMO && demoY !== null ? `${tile(W - 182, demoY, 158, 32, C.ink, 16)}${text(W - 103, demoY + 22, "SAMPLE DATA", { f: "bold", size: 17, anchor: "middle" })}` : "";
+  const demo = DEMO && demoY !== null ? `<rect x="${W - 182}" y="${demoY}" width="158" height="32" rx="16" fill="${C.ink}"/>${text(W - 103, demoY + 22, "SAMPLE DATA", { f: "bold", size: 17, anchor: "middle" })}` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${h}" width="${W}" height="${h}" role="img" aria-label="${esc(title)}">
 <title>${esc(title)}</title>
 <style>
-.spin{transform-origin:648px 226px;animation:spin 1.4s cubic-bezier(.16,1,.3,1) both}
-.bar{transform-box:fill-box;transform-origin:bottom;animation:bar .8s cubic-bezier(.16,1,.3,1) both}
+.spin{transform-origin:${CX}px ${CY}px;animation:spin 1.4s cubic-bezier(.16,1,.3,1) both}
+.draw{stroke-dasharray:1;animation:draw 1.2s .5s cubic-bezier(.16,1,.3,1) both}
 @keyframes spin{from{transform:rotate(-50deg) scale(.55)}}
-@keyframes bar{from{transform:scaleY(0)}}
-@media (prefers-reduced-motion:reduce){.spin,.bar{animation:none}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.spin,.draw{animation:none}}
 </style>
 ${body}${demo}
 </svg>`;
@@ -109,127 +127,113 @@ function languages(repos) {
 
 function summarize({ days, repos }, { year, to }) {
   days = days.filter((d) => d.date.startsWith(String(year)) && d.date <= to.toISOString().slice(0, 10));
-  const month = Array(12).fill(0), weekday = Array(7).fill(0);
-  let total = 0, active = 0, run = 0, streak = 0, best = { n: 0, date: null };
-  for (const d of days) {
+  const month = Array(12).fill(0);
+  let total = 0, active = 0, run = 0, streak = { n: 0, end: 0 }, best = { n: 0, date: null };
+  for (const [i, d] of days.entries()) {
     month[+d.date.slice(5, 7) - 1] += d.n;
-    weekday[new Date(d.date).getUTCDay()] += d.n;
     total += d.n;
     if (d.n) active++;
     run = d.n ? run + 1 : 0;
-    streak = Math.max(streak, run);
+    if (run > streak.n) streak = { n: run, end: i };
     if (d.n > best.n) best = d;
   }
-  return { year, days, month, weekday, total, active, streak, best, langs: languages(repos) };
+  return { year, days, month, total, active, streak, best, langs: languages(repos) };
 }
 
 // ---------- kartu ----------
-// Jaring kontribusi: satu benang = satu minggu, satu simpul = satu hari.
-function web(d, cx, cy, r0, r1) {
-  const first = new Date(Date.UTC(d.year, 0, 1)), shift = first.getUTCDay(), weeks = 53;
-  const at = (w, r) => { const a = (w / weeks) * 2 * Math.PI - Math.PI / 2; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
-  const ring = (i) => r0 + ((r1 - r0) * i) / 6;
-  const p = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
-  let threads = "";
-  for (let w = 0; w < weeks; w++) threads += `M${p(at(w, r0))}L${p(at(w, r1 + (w % 4 ? 0 : 400)))}`;
-  for (let i = 0; i < 7; i++) {
-    threads += `M${p(at(0, ring(i)))}`;
-    for (let w = 0; w < weeks; w++) threads += `Q${p(at(w + 0.5, ring(i) - 4))} ${p(at(w + 1, ring(i)))}`;
+// Satu jaring untuk satu tahun: benang = minggu, simpul = hari. Semua statistik menempel di jaringnya.
+function poster(d) {
+  const H = 1064, R0 = 132, R1 = 300, RM = 326, RS = 368;
+  const first = new Date(Date.UTC(d.year, 0, 1)), shift = first.getUTCDay();
+  const dayNo = (date) => Math.round((new Date(date) - first) / 864e5);
+  const week = (i) => Math.min(Math.floor((i + shift) / 7), WEEKS - 1);
+  const ring = (i) => R0 + ((R1 - R0) * i) / 6;
+  const total = num(d.total), [a, b] = config.name.map((s) => s.toUpperCase());
+
+  // Nama dan bio
+  const size = fit(`${a} ${b}`, "big", 120, 792), gap = widthOf(`${a} `, "big", size);
+  let s = `<rect width="${W}" height="${H}" rx="72" fill="${C.red}"/>`;
+  s += text(44, 124, a, { f: "big", size, fill: C.ink }) + text(44 + gap, 124, b, { f: "big", size });
+  s += config.role.map((l, i) => text(46, 178 + i * 30, l, { f: "bold", size: 23, max: 250 })).join("");
+  s += config.quote.map((l, i) => text(W - 46, 178 + i * 28, l, { size: 21, anchor: "end", max: 230 })).join("");
+  s += `<circle cx="${CX}" cy="${CY}" r="396" fill="${C.ink}"/>`;
+
+  // Bulan tersibuk jadi irisan biru
+  const m = d.month.indexOf(Math.max(...d.month));
+  const span = (i) => [dayNo(Date.UTC(d.year, i, 1)), dayNo(Date.UTC(d.year, i + 1, 0))].map((x, j) => angle((x + shift) / 7 - 0.5 + (j ? 1 / 7 : 0)));
+  if (d.total) {
+    const [x, y] = span(m), r = 336, q = 118;
+    s += `<path d="${arc(r, x, y)}L${p(at(q, y))}A${q} ${q} 0 0 0 ${p(at(q, x))}Z" fill="${C.blue}" stroke="${C.blue}" stroke-width="16" stroke-linejoin="round"/>`;
   }
-  const max = Math.max(d.best.n, 1);
-  let knots = "";
+  MONTHS.forEach((name, i) => {
+    const [x, y] = span(i), hot = i === m && d.total;
+    s += curved(hot ? `${name} ${num(d.month[i])}` : name, RM, (x + y) / 2, { size: hot ? 20 : 18, fill: hot ? C.paper : "#A3AEC0" });
+  });
+
+  // Jaring
+  let threads = "", knots = "";
+  for (let w = 0; w < WEEKS; w++) threads += `M${p(at(R0 - 14, angle(w)))}L${p(at(R1 + 8, angle(w)))}`;
+  for (let i = 0; i < 7; i++) {
+    threads += `M${p(at(ring(i), angle(0)))}`;
+    for (let w = 0; w < WEEKS; w++) threads += `Q${p(at(ring(i) - 8, angle(w + 0.5)))} ${p(at(ring(i), angle(w + 1)))}`;
+  }
+  const max = Math.max(d.best.n, 1), spot = (i) => at(ring((i + shift) % 7), angle(week(i)));
   for (const day of d.days) {
     if (!day.n) continue;
-    const i = Math.round((new Date(day.date) - first) / 864e5) + shift;
-    // Hari terakhir di beberapa tahun jatuh di minggu ke-54, ditumpuk ke minggu terakhir.
-    const [x, y] = at(Math.min(Math.floor(i / 7), weeks - 1), ring(i % 7));
-    knots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2.2 + 5.8 * Math.sqrt(day.n / max)).toFixed(1)}"/>`;
+    const [x, y] = spot(dayNo(day.date));
+    knots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2.6 + 7.4 * Math.sqrt(day.n / max)).toFixed(1)}"/>`;
   }
-  return `<path d="${threads}" fill="none" stroke="${C.ink}" stroke-width="1.1" stroke-opacity=".6"/><g fill="${C.paper}">${knots}</g>`;
-}
+  let web = `<path d="${threads}" fill="none" stroke="${C.sky}" stroke-opacity=".34" stroke-width="1.2"/><g fill="${C.paper}">${knots}</g>`;
+  if (d.best.date) {
+    const [x, y] = spot(dayNo(d.best.date));
+    web += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10.5" fill="${C.red}" stroke="${C.paper}" stroke-width="3.5"/>`;
+  }
+  s += `<g class="spin">${web}</g>`;
 
-function hero(d) {
-  const H = 452, cx = 648, cy = 226;
-  const [a, b] = config.name.map((s) => s.toUpperCase());
-  const size = Math.min(fit(a, "big", 90, 338), fit(b, "big", 90, 338));
-  const total = num(d.total);
-  const body = `<defs><clipPath id="c">${tile(416, 0, 464, H, "#fff", 48)}</clipPath></defs>
-${tile(0, 0, 404, 232, C.panel, 48)}
-${text(33, 102, a, { f: "big", size })}
-${text(33, 102 + size * 1.2, b, { f: "big", size, fill: C.red })}
-${tile(0, 244, 404, 208, C.blue, 48)}
-${config.role.map((l, i) => text(36, 298 + i * 32, l, { f: "bold", size: 27, max: 332 })).join("")}
-${config.quote.map((l, i) => text(36, 380 + i * 28, l, { size: 22, max: 332 })).join("")}
-<g clip-path="url(#c)"><rect x="416" width="464" height="${H}" fill="${C.red}"/>
-<g class="spin">${web(d, cx, cy, 82, 200)}</g>
-<circle cx="${cx}" cy="${cy}" r="70" fill="${C.ink}"/></g>
-${text(cx, cy + 10, total, { f: "big", size: 40, anchor: "middle", max: 112 })}
-${text(cx, cy + 38, `in ${d.year}`, { f: "bold", size: 20, anchor: "middle" })}`;
-  return svg(H, `${config.name.join(" ")}. ${config.role.join(" ")}. ${total} GitHub contributions in ${d.year}, drawn as a web with one thread per week and one knot per active day.`, body, H - 44);
-}
+  // Streak terpanjang jadi busur merah di tepi
+  if (d.streak.n) {
+    const x = angle(week(d.streak.end - d.streak.n + 1) - 0.35), y = angle(week(d.streak.end) + 0.35);
+    const label = `${plural(d.streak.n, "day")} in a row`, need = (widthOf(label, "bold", 23) + 20) / RS;
+    s += `<path class="draw" pathLength="1" d="${arc(RS, x, y)}" fill="none" stroke="${C.red}" stroke-width="38" stroke-linecap="round"/>`;
+    // Kalau busurnya terlalu pendek, labelnya pindah ke sebelahnya.
+    const beside = y - x < need, side = y + need / 2 + 0.09;
+    s += curved(label, RS, beside ? side : (x + y) / 2, { size: 23 });
+  }
 
-function stats(d) {
-  const H = 636, top = (a) => a.indexOf(Math.max(...a));
-  const m = top(d.month), w = top(d.weekday), peak = Math.max(...d.month, 1), none = d.total === 0;
-
-  // Kontribusi per bulan
-  let s = tile(0, 0, 568, 290, C.blue) + text(36, 52, "Contributions by month", { f: "bold", size: 24 });
-  d.month.forEach((v, i) => {
-    const x = 36 + i * 42, h = Math.max(6, (v / peak) * 150);
-    s += `<rect class="bar" style="animation-delay:${(i * 0.04).toFixed(2)}s" x="${x}" y="${(238 - h).toFixed(1)}" width="34" height="${h.toFixed(1)}" rx="${Math.min(17, h / 2).toFixed(1)}" fill="${i === m && !none ? C.paper : C.sky}"/>`;
-    s += text(x + 17, 265, MONTHS[i][0], { f: "bold", size: 18, anchor: "middle" });
-  });
-
-  // Streak terpanjang
-  s += tile(580, 0, 300, 290, C.paper) + text(730, 52, "Longest streak", { f: "bold", size: 24, fill: C.ink, anchor: "middle" });
-  s += text(730, 192, d.streak, { f: "big", size: 124, fill: C.red, anchor: "middle", max: 236 });
-  s += text(730, 250, d.streak === 1 ? "day in a row" : "days in a row", { f: "bold", size: 24, fill: C.ink, anchor: "middle" });
-
-  // Tiga panel bawah, angkanya disamakan ukurannya
-  const cells = [
-    [C.red, "Best month", none ? "None yet" : MONTHS[m], plural(d.month[m], "contribution")],
-    [C.panel, "Best weekday", none ? "None yet" : DAYS[w], plural(d.weekday[w], "contribution")],
-    [C.panel, "Days active", num(d.active), none ? "so far" : `Most in a day: ${num(d.best.n)}`],
-  ];
-  const cw = (W - 24) / 3, size = Math.min(...cells.map((c) => fit(c[2], "big", 40, cw - 60)));
-  cells.forEach(([fill, label, value, note], i) => {
-    const x = i * (cw + 12), tx = x + 30;
-    s += tile(x, 302, cw, 162, fill) + text(tx, 346, label, { f: "bold", size: 21 }) + text(tx, 397, value, { f: "big", size }) + text(tx, 435, note, { size: 20, max: cw - 60 });
-  });
-
-  // Bahasa
-  const colors = [C.red, C.sky, C.paper, C.blue, C.grey], names = d.langs.map((l) => `${l.name} ${Math.round(l.share * 100)}%`);
-  const gap = 26, full = W - 72, seg = full - 6 * (d.langs.length - 1);
-  const row = (z) => names.reduce((a, n) => a + 22 + widthOf(n, "bold", z) + gap, -gap);
-  let x = 36, lx = 36, z = 20;
-  while (z > 12 && row(z) > full) z -= 0.5;
-  s += tile(0, 476, W, 160, C.panel) + text(36, 522, d.langs.length ? "What I write" : "No languages found yet", { f: "bold", size: 24 });
+  // Bahasa jadi cincin di tengah
+  const colors = [C.red, C.sky, C.paper, C.blue, C.grey], pad = 0.13;
+  let t = -Math.PI / 2;
   d.langs.forEach((l, i) => {
-    const lw = l.share * seg;
-    s += tile(x.toFixed(1), 542, lw.toFixed(1), 32, colors[i], Math.min(16, lw / 2).toFixed(1));
-    x += lw + 6;
-    s += `<circle cx="${(lx + 7).toFixed(1)}" cy="600" r="7" fill="${colors[i]}"/>` + text(lx + 22, 607, names[i], { f: "bold", size: z });
-    lx += 22 + widthOf(names[i], "bold", z) + gap;
+    const w = l.share * 2 * Math.PI;
+    s += `<path d="${arc(100, t + pad / 2, t + Math.max(w - pad / 2, pad / 2 + 0.01))}" fill="none" stroke="${colors[i]}" stroke-width="11" stroke-linecap="round"/>`;
+    t += w;
   });
-  return svg(H, `${d.year} on GitHub: ${plural(d.total, "contribution")}, longest streak ${plural(d.streak, "day")}, active on ${plural(d.active, "day")}. Languages: ${names.join(", ")}.`, s, 500);
-}
+  s += text(CX, CY + 10, total, { f: "big", size: 46, anchor: "middle", max: 158 });
+  s += text(CX, CY + 40, `in ${d.year}`, { f: "bold", size: 22, anchor: "middle" });
 
-function project(p, i) {
-  const H = 144, [side, mark] = [[C.red, C.paper], [C.blue, C.paper], [C.paper, C.ink], [C.sky, C.ink]][i % 4];
-  const body = `${tile(0, 0, W, H, C.panel, 48)}
-<circle cx="${W - 72}" cy="72" r="48" fill="${side}"/>
-<path d="M${W - 86} 86L${W - 59} 59M${W - 82} 58H${W - 58}V82" fill="none" stroke="${mark}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-${text(40, 58, p.title, { f: "big", size: 29, max: 690 })}
-${text(40, 91, p.text, { size: 22, max: 690 })}
-${text(40, 120, p.stack, { size: 19, fill: C.sky, max: 690 })}`;
-  return svg(H, `${p.title}: ${p.text}. ${p.stack}.`, body);
+  // Sudut bawah
+  const [, bm, bd] = (d.best.date ?? "--").split("-");
+  s += text(44, 914, num(d.active), { f: "big", size: 48 }) + text(46, 946, d.active === 1 ? "active day" : "active days", { f: "bold", size: 22 });
+  s += text(W - 44, 914, num(d.best.n), { f: "big", size: 48, anchor: "end" }) + text(W - 46, 946, d.best.date ? `busiest day, ${+bd} ${MONTHS[bm - 1].slice(0, 3)}` : "in a day", { f: "bold", size: 22, anchor: "end" });
+
+  // Keterangan bahasa
+  const names = d.langs.map((l) => `${l.name} ${Math.round(l.share * 100)}%`);
+  const row = (z) => names.reduce((q, n) => q + 24 + widthOf(n, "bold", z) + 24, -24);
+  let z = 21;
+  while (z > 12 && row(z) > 736) z -= 0.5;
+  s += `<rect x="32" y="980" width="${W - 64}" height="56" rx="28" fill="${C.ink}"/>`;
+  if (!names.length) s += text(CX, 1015, "No languages found yet", { f: "bold", size: 21, anchor: "middle" });
+  let x = CX - row(z) / 2;
+  names.forEach((n, i) => {
+    s += `<circle cx="${(x + 8).toFixed(1)}" cy="1008" r="8" fill="${colors[i]}"/>` + text(x + 24, 1015, n, { f: "bold", size: z });
+    x += 48 + widthOf(n, "bold", z);
+  });
+  return svg(H, `${config.name.join(" ")}. ${config.role.join(" ")}. ${d.year} on GitHub drawn as a web: ${plural(d.total, "contribution")}, longest streak ${plural(d.streak.n, "day")}, ${plural(d.active, "active day")}, at most ${num(d.best.n)} in a day. Languages: ${names.join(", ")}.`, s, 26);
 }
 
 // ---------- tulis file ----------
 const range = period();
 const d = summarize(DEMO ? sample(range) : await fromGitHub(range), range);
 mkdirSync(here("cards/"), { recursive: true });
-const cards = { hero: hero(d), stats: stats(d) };
-config.projects.forEach((p, i) => (cards[p.file] = project(p, i)));
-for (const [name, content] of Object.entries(cards)) writeFileSync(here(`cards/${name}.svg`), content);
-console.log(`${d.year}: ${d.total} kontribusi, streak ${d.streak} hari${DEMO ? " (data contoh)" : ""}`);
+writeFileSync(here("cards/web.svg"), poster(d));
+console.log(`${d.year}: ${d.total} kontribusi, streak ${d.streak.n} hari${DEMO ? " (data contoh)" : ""}`);

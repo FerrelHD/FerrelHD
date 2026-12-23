@@ -1,6 +1,6 @@
-<!-- Kartu di poster/cards dibuat otomatis tiap hari. Ubah teksnya di poster/config.json. -->
+<!-- Poster di poster/cards dibuat otomatis tiap hari. Ubah teksnya di poster/config.json. -->
 
-<img src="poster/cards/hero.svg" width="100%" alt="Ferrel Rashad, creative technologist in Depok, Indonesia. My GitHub year drawn as a web: one thread per week, one knot per active day." />
+<img src="poster/cards/web.svg" width="100%" alt="Ferrel Rashad, creative technologist in Depok, Indonesia. My GitHub year drawn as one web: a thread per week, a knot per active day, with my longest streak, busiest month and languages marked on it." />
 
 <p align="center">
   <a href="https://ferrel-rashad-portfolio.vercel.app/"><b>Portfolio</b></a> &nbsp;•&nbsp;
@@ -8,14 +8,15 @@
   <a href="mailto:ferrelrashadakeyla2014@gmail.com"><b>Email</b></a>
 </p>
 
-<img src="poster/cards/stats.svg" width="100%" alt="My GitHub stats this year: contributions by month, longest streak, best month, best weekday, days active and languages" />
+### Selected work
 
-### Projects
+**[Global Seismic Tracker](https://github.com/FerrelHD/global-seismic-tracker)**: live earthquakes, wildfires and eruptions on one map of Indonesia. React, TypeScript, Canvas, Supabase.
 
-<a href="https://github.com/FerrelHD/global-seismic-tracker"><img src="poster/cards/seismic.svg" width="100%" alt="Global Seismic Tracker: live earthquakes, wildfires and eruptions on one map of Indonesia" /></a>
-<a href="https://github.com/FerrelHD/leclerc-redline"><img src="poster/cards/leclerc.svg" width="100%" alt="Leclerc Redline: scroll-driven showcase for Formula 1 driver Charles Leclerc" /></a>
-<a href="https://github.com/LuthfiMirza/TactIQ"><img src="poster/cards/tactiq.svg" width="100%" alt="TactIQ: football scouting and match tracking, I built the front end" /></a>
-<a href="https://ferrel-rashad-portfolio.vercel.app/"><img src="poster/cards/gunung-gede.svg" width="100%" alt="Mount Gede via Putri: Roblox climbing simulation with over 4 million visits" /></a>
+**[Leclerc Redline](https://github.com/FerrelHD/leclerc-redline)**: a scroll-driven showcase for Formula 1 driver Charles Leclerc. React, GSAP, Framer Motion, Tailwind.
+
+**[TactIQ](https://github.com/LuthfiMirza/TactIQ)**: football scouting and match tracking, built as a team. I did the front end. Next.js, TypeScript.
+
+**Mount Gede via Putri**: a Roblox climbing simulation with over 4 million visits, made with Six Monkeys Studio. Roblox Studio, Luau.
 
 ### Tools
 

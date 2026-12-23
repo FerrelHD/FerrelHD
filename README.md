@@ -1,8 +1,9 @@
 <!-- Poster di poster/cards dibuat otomatis tiap hari. Ubah teksnya di poster/config.json. -->
 
-<p align="center">
-  <img src="poster/cards/web.svg" width="520" alt="Ferrel Rashad, creative technologist in Depok, Indonesia. My GitHub year drawn as one web: a thread per week, a knot per active day, with my longest streak, busiest month and languages marked on it." />
-</p>
+<picture>
+  <source media="(max-width: 600px)" srcset="poster/cards/web.svg" />
+  <img src="poster/cards/web-wide.svg" width="100%" alt="Ferrel Rashad, creative technologist in Depok, Indonesia. My GitHub year drawn as one web: a thread per week, a knot per active day, with my longest streak, busiest month and languages marked on it." />
+</picture>
 
 <p align="center">
   <a href="https://ferrel-rashad-portfolio.vercel.app/"><b>Portfolio</b></a> &nbsp;•&nbsp;

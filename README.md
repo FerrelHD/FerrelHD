@@ -1,8 +1,8 @@
 <!-- Poster di poster/cards dibuat otomatis tiap hari. Ubah teksnya di poster/config.json. -->
 
 <picture>
-  <source media="(max-width: 600px)" srcset="poster/cards/web.svg" />
-  <img src="poster/cards/web-wide.svg" width="100%" alt="Ferrel Rashad, creative technologist in Depok, Indonesia. My GitHub year drawn as one web: a thread per week, a knot per active day, with my longest streak, busiest month and languages marked on it." />
+  <source media="(max-width: 600px)" srcset="poster/cards/web.svg?v=2" />
+  <img src="poster/cards/web-wide.svg?v=2" width="100%" alt="Ferrel Rashad, full-stack developer in Depok, Indonesia. My GitHub year drawn as one web: a thread per week, a knot per active day, with my longest streak, busiest month and languages marked on it." />
 </picture>
 
 <p align="center"><sub>Each white dot is a day I shipped something. Bigger dot, busier day.</sub></p>

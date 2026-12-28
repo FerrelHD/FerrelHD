@@ -281,10 +281,35 @@ function wide(d) {
   return svg(H, summary(d), s, 14);
 }
 
+// Pil jumlah kunjungan. Penghitungnya hits.sh, dipasang sebagai gambar 1px di README.
+async function profileViews() {
+  if (DEMO) return "1,284";
+  const res = await fetch(`https://hits.sh/github.com/${config.login}.svg?label=views`, { signal: AbortSignal.timeout(15000) });
+  const count = (await res.text()).match(/<title>[^<]*?:\s*([\d.,]+\s?[kKmM]?)\s*<\/title>/)?.[1];
+  if (!res.ok || !count) throw new Error(`jawaban hits.sh tidak dikenali (${res.status})`);
+  return /^\d+$/.test(count) ? num(count) : count;
+}
+
+function viewsPill(count) {
+  const H = 64, label = count === "1" ? "profile view" : "profile views";
+  const inner = Math.max(widthOf(count, "big", 25) + 40, 64), w = Math.ceil(8 + inner + 16 + widthOf(label, "bold", 23) + 28);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="${count} ${label}">
+<title>${count} ${label}</title>
+<rect width="${w}" height="${H}" rx="32" fill="${C.red}"/><rect x="8" y="8" width="${inner.toFixed(1)}" height="48" rx="24" fill="${C.ink}"/>
+${text(8 + inner / 2, 41, count, { f: "big", size: 25, anchor: "middle" })}${text(8 + inner + 16, 40, label, { f: "bold", size: 23 })}
+</svg>`;
+}
+
 // ---------- tulis file ----------
 const range = period();
 const d = summarize(DEMO ? sample(range) : await fromGitHub(range), range);
 mkdirSync(here("cards/"), { recursive: true });
 writeFileSync(here("cards/web.svg"), tall(d));
 writeFileSync(here("cards/web-wide.svg"), wide(d));
+// Kalau penghitungnya sedang mati, pil yang lama dibiarkan dan poster tetap diperbarui.
+try {
+  writeFileSync(here("cards/views.svg"), viewsPill(await profileViews()));
+} catch (e) {
+  console.warn(`Jumlah kunjungan dilewati: ${e.message}`);
+}
 console.log(`${d.year}: ${d.total} kontribusi, streak ${d.streak.n} hari${DEMO ? " (data contoh)" : ""}`);

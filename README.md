@@ -14,5 +14,6 @@
 </p>
 
 <p align="center">
-  <img src="https://hits.sh/github.com/FerrelHD.svg?label=Profile%20views&amp;color=E23636&amp;labelColor=0B0E14&amp;style=flat-square" alt="Profile views" />
+  <img src="poster/cards/views.svg" height="38" alt="Profile views" />
+  <img src="https://hits.sh/github.com/FerrelHD.svg?label=views" width="1" height="1" alt="" />
 </p>

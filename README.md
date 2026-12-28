@@ -12,3 +12,7 @@
   <a href="https://www.linkedin.com/in/ferrel-rashad-8a165514b/"><b>LinkedIn</b></a> &nbsp;•&nbsp;
   <a href="mailto:ferrelrashadakeyla2014@gmail.com"><b>Email</b></a>
 </p>
+
+<p align="center">
+  <img src="https://hits.sh/github.com/FerrelHD.svg?label=Profile%20views&amp;color=E23636&amp;labelColor=0B0E14&amp;style=flat-square" alt="Profile views" />
+</p>

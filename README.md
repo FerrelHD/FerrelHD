@@ -8,7 +8,7 @@
 <p align="center"><sub>Each white dot is a day I shipped something. Bigger dot, busier day.</sub></p>
 
 <p align="center">
-  <a href="https://ferrel-rashad-portfolio.vercel.app/"><b>Portfolio</b></a> &nbsp;•&nbsp;
+  <a href="https://ferrelrashad.my.id"><b>Portfolio</b></a> &nbsp;•&nbsp;
   <a href="https://www.linkedin.com/in/ferrel-rashad-8a165514b/"><b>LinkedIn</b></a> &nbsp;•&nbsp;
   <a href="mailto:ferrelrashadakeyla2014@gmail.com"><b>Email</b></a>
 </p>
